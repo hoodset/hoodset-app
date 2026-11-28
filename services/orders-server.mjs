@@ -8,6 +8,7 @@ import {ALLOWED} from '../worker/assets.js';
 import {prepareExecution} from '../scripts/ladder-executor.mjs';
 import {fetchOpenOcean} from '../shared/openocean-api.js';
 import {OrderJournal,durableJson} from './order-journal.mjs';
+import {createBasketRunner} from './basket-runner.mjs';
 const dir=process.env.LADDER_DATA_DIR||'/data',password=process.env.LADDER_KEY_PASSWORD;
 if(!password||password.length<48)throw Error('A strong operator-provided keystore password is required.');
 fs.mkdirSync(dir,{recursive:true,mode:0o700});
@@ -24,6 +25,9 @@ const artifact=JSON.parse(fs.readFileSync('web/chain/ladder-orders.json','utf8')
 const same=(a,b)=>String(a).toLowerCase()===String(b).toLowerCase();
 const safe=e=>String(e.shortMessage||e.message||'Unavailable').replace(/https?:\/\/\S+/g,'[endpoint]').slice(0,180);
 async function json(url){meter(Buffer.byteLength(url)+2048);const r=await fetch(url,{signal:AbortSignal.timeout(20000)});if(!r.ok)throw Error('Source HTTP '+r.status);const raw=await r.text();if(raw.length>500000)throw Error('Upstream response exceeds the allowed size.');return JSON.parse(raw);}
+const basketArtifact=JSON.parse(fs.readFileSync('web/chain/basket-orders.json','utf8'));
+const baskets=createBasketRunner({rpc,executor:wallet.address,json,artifact:basketArtifact,quote:q=>fetchOpenOcean(q,json)});
+health.basket=baskets.health;
 const hits=new Map();
 const server=http.createServer((req,res)=>{
  const key=req.socket.remoteAddress||'',now=Date.now(),h=hits.get(key)||{at:now,n:0};if(now-h.at>60000){h.at=now;h.n=0;}h.n++;hits.set(key,h);if(hits.size>1000)hits.clear();
@@ -31,7 +35,7 @@ const server=http.createServer((req,res)=>{
  res.writeHead(ok?200:404,{'Content-Type':'application/json','Cache-Control':'no-store','Access-Control-Allow-Origin':'https://www.hoodset.space','X-Content-Type-Options':'nosniff'});res.end(body);
 });server.listen(Number(process.env.PORT||8080),'0.0.0.0');
 process.once('SIGINT',stop);process.once('SIGTERM',stop);
-let contract,lastConfig=0,config,scan=1n,watch=new Set(),cursor=0;
+let contract,lastConfig=0,config,scan=1n,watch=new Set(),cursor=0,basketTurn=true;
 async function configure(){
  const c=await json('https://www.hoodset.space/data/ladder-orders.json');lastConfig=Date.now();
  if(c.version!==2||c.chainId!==4663||!c.engine){health.mode='awaiting-engine';health.acceptingPayments=false;return false;}
@@ -50,14 +54,31 @@ async function resolve(){
  if(Date.now()-p.lastBroadcastAt>60000){p.lastBroadcastAt=Date.now();journal.save();try{await rpc.broadcastTransaction(p.raw);}catch{}}
  health.mode='transaction-pending';return true;
 }
+async function submit(c,p,id,engine){
+ const fn=c.getFunction(p.method);await fn.staticCall(...p.args);const gas=await fn.estimateGas(...p.args),fee=await rpc.getFeeData(),maxFeePerGas=fee.maxFeePerGas||fee.gasPrice,gasLimit=gas*120n/100n;
+ if(!maxFeePerGas||gasLimit*maxFeePerGas>20000000000000n||!journal.canSpend(gasLimit*maxFeePerGas)){health.mode='gas-budget-wait';return false;}
+ if(Date.now()+5000>=p.expiresAt)return false;
+ const nonce=await rpc.getTransactionCount(wallet.address,'pending');if(nonce!==await rpc.getTransactionCount(wallet.address,'latest'))throw Error('Executor has an unresolved nonce.');
+ const request=await fn.populateTransaction(...p.args),tx=await wallet.populateTransaction({...request,nonce,chainId:4663,gasLimit,maxFeePerGas,maxPriorityFeePerGas:fee.maxPriorityFeePerGas||0n});
+ const raw=await wallet.signTransaction(tx);journal.start(raw,{wallet:wallet.address,engine,id,data:tx.data});
+ // Both engines share the same durable nonce journal before a broadcast.
+ try{await rpc.broadcastTransaction(raw);}catch{}health.mode='transaction-pending';health.acceptingPayments=false;baskets.availability(false);return true;
+}
+async function tryBasket(block){
+ try{const candidate=await baskets.next(block);return candidate?await submit(candidate.contract.connect(wallet),candidate.prepared,candidate.id,candidate.engine):false;}
+ catch(e){baskets.health.lastReason=safe(e);return false;}
+}
 async function tick(){
- health.lastPollAt=Date.now();health.error='';health.acceptingPayments=false;
- if(Date.now()-lastConfig>30000||!contract){if(!await configure())return;}
+ health.lastPollAt=Date.now();health.error='';health.acceptingPayments=false;baskets.availability(false);
+ if(Date.now()-lastConfig>30000||!contract){if(!await configure())return;await baskets.configure();}
  const block=await rpc.getBlock('latest');if(!block||Date.now()/1000-block.timestamp>60||block.timestamp>Date.now()/1000+30)throw Error('Chain head is stale or future-dated.');health.lastChainAt=block.timestamp*1000;
  if(await resolve())return;
  const balance=await rpc.getBalance(wallet.address);health.gasBalance=String(balance);
  if(balance<1000000000000n){health.mode='awaiting-gas';return;}
  health.mode=config.executorActive&&process.env.LADDER_ALLOW_SEND==='1'?'running':'ready';health.acceptingPayments=config.executorActive===true&&process.env.LADDER_ALLOW_SEND==='1';
+ baskets.availability(process.env.LADDER_ALLOW_SEND==='1');
+ const basketFirst=basketTurn;basketTurn=!basketTurn;
+ if(basketFirst&&await tryBasket(block))return;
  const end=await contract.nextId();for(let n=0;n<20&&scan<end;n++,scan++){const s=await contract.strategies(scan);if(s.automatic&&s.active&&Number(s.expiresAt)>Date.now()/1000)watch.add(String(scan));}
  const ids=[...watch];health.watching=ids.length;if(!config.executorActive||process.env.LADDER_ALLOW_SEND!=='1')return;
  for(let i=0;i<Math.min(ids.length,10);i++){
@@ -67,15 +88,9 @@ async function tick(){
   const m=config.markets.find(x=>same(x.token,s.token));if(!m)continue;
   let price;try{price=await contract.price(s.token);}catch{continue;}
   const levels=await contract.levels(id),p=await prepareExecution({engine:config.engine,id,s,levels,price,quote:q=>fetchOpenOcean(q,json)});if(p.skip)continue;
-  const fn=contract.getFunction(p.method);await fn.staticCall(...p.args);const gas=await fn.estimateGas(...p.args),fee=await rpc.getFeeData(),maxFeePerGas=fee.maxFeePerGas||fee.gasPrice,gasLimit=gas*120n/100n;
-  if(!maxFeePerGas||gasLimit*maxFeePerGas>20000000000000n||!journal.canSpend(gasLimit*maxFeePerGas)){health.mode='gas-budget-wait';return;}
-  if(Date.now()+5000>=p.expiresAt)continue;
-  const nonce=await rpc.getTransactionCount(wallet.address,'pending');if(nonce!==await rpc.getTransactionCount(wallet.address,'latest'))throw Error('Executor has an unresolved nonce.');
-  const request=await fn.populateTransaction(...p.args),tx=await wallet.populateTransaction({...request,nonce,chainId:4663,gasLimit,maxFeePerGas,maxPriorityFeePerGas:fee.maxPriorityFeePerGas||0n});
-  const raw=await wallet.signTransaction(tx);journal.start(raw,{wallet:wallet.address,engine:config.engine,id,data:tx.data});
-  // The signed hash and exact raw transaction are durable BEFORE any broadcast.
-  try{await rpc.broadcastTransaction(raw);}catch{}health.mode='transaction-pending';health.acceptingPayments=false;cursor=(cursor+i+1)%Math.max(1,ids.length);return;
+  if(await submit(contract,p,id,config.engine)){cursor=(cursor+i+1)%Math.max(1,ids.length);return;}
  }
  cursor=(cursor+10)%Math.max(1,ids.length);
+ if(!basketFirst)await tryBasket(block);
 }
-(async()=>{while(!stopping){try{await tick();}catch(e){health.error=safe(e);health.mode='waiting';health.acceptingPayments=false;}await new Promise(r=>setTimeout(r,15000));}})();
+(async()=>{while(!stopping){try{await tick();}catch(e){health.error=safe(e);health.mode='waiting';health.acceptingPayments=false;baskets.availability(false);}await new Promise(r=>setTimeout(r,15000));}})();

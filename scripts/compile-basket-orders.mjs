@@ -1,0 +1,12 @@
+import fs from 'node:fs';
+import solc from 'solc';
+import {keccak256} from 'ethers';
+import {compile} from './compile-contracts.mjs';
+const {output,input}=compile({'contracts/HoodsetBasketOrders.sol':{content:fs.readFileSync('contracts/HoodsetBasketOrders.sol','utf8')}});
+const c=output.contracts['contracts/HoodsetBasketOrders.sol'].HoodsetBasketOrders;
+const artifact={contractName:'HoodsetBasketOrders',version:1,compiler:solc.version(),abi:c.abi,bytecode:'0x'+c.evm.bytecode.object,runtimeHash:keccak256('0x'+c.evm.deployedBytecode.object),runtimeBytes:c.evm.deployedBytecode.object.length/2,sourceUrl:'/chain/HoodsetBasketOrders.sol',independentAudit:false};
+fs.mkdirSync('web/chain',{recursive:true});
+fs.writeFileSync('web/chain/basket-orders.json',JSON.stringify(artifact));
+fs.writeFileSync('web/chain/basket-orders-standard-input.json',JSON.stringify(input));
+fs.copyFileSync('contracts/HoodsetBasketOrders.sol','web/chain/HoodsetBasketOrders.sol');
+console.log(JSON.stringify({basketOrdersRuntimeHash:artifact.runtimeHash,basketOrdersRuntimeBytes:artifact.runtimeBytes}));

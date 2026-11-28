@@ -1,0 +1,19 @@
+{
+  "version": 1,
+  "chainId": 4663,
+  "engine": null,
+  "deploymentBlock": null,
+  "executorActive": false,
+  "executor": "0x8ada9c803688d28de9ff50e49282c289ef7e8f6d",
+  "router": "0x256aa32b5d9c709e1588d21ff80a31b0f6446672",
+  "servicePayment": {
+    "status": "prepared",
+    "token": "0x2c94879c2b482d1838ccce3cd00ffd96a82fbcb8",
+    "recipient": "0xfff16ba1b3e7766cd89171661d2963fd1eaff0a1",
+    "amount": "300000000000000000000000",
+    "credits": 100,
+    "maxAutomatic": 3,
+    "ledger": "basket-orders"
+  },
+  "note": "Basket Orders needs a wallet-confirmed engine deployment and matching persistent executor activation. Planning and live quote checks are available. Payments and deposits stay disabled until activation. Basket credits are separate from Ladder Orders and API credits."
+}

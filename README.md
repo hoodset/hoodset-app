@@ -1,5 +1,11 @@
 # HOODSET
 
+## Basket Orders (2.23.0)
+
+[Basket Orders](https://www.hoodset.space/#basket-orders) adds complete-basket limit planning, live full-composition quote checks, an independent USDG escrow contract and wallet-reviewed creation/cancellation. The limit is maximum net USDG per full basket share. A successful one-shot fill buys all components, mints in the existing vault and sends the shares and component leftovers to the owner. One Basket Orders service credit covers the complete fill. Its prepared 300,000 HSET / 100 executions ledger is separate from Ladder Orders and API credits.
+
+**Mainnet activation is pending a wallet-confirmed engine deployment and operator registration.** Payments and deposits remain disabled until a fresh matching Basket Orders executor heartbeat confirms readiness. Local EVM tests cover 2-, 7- and 12-component fills, rollback, limit rounding, donations, isolated budgets, cancellation and credit accounting. No completed funded mainnet Basket Orders fill is claimed. [Execution, price units, billing and activation](docs/basket-orders.md).
+
 ## HSET-funded API & MCP (2.19.0)
 
 [API & MCP](https://www.hoodset.space/#agents) exposes six read-only tools for verified vault backing, actual observations, retrospective mix/SPY analysis, mix comparison and fresh RH reference spreads. Wallet-signed API keys share a persistent account ledger. The published package is 100,000 HSET for 1,000 successful requests, with no credit expiry. A payment is credited once after exact canonical-token/recipient/receipt checks and 20 RH block confirmations. No agent can sign trades or access encrypted drafts. Errors refund reserved credits; explicit idempotency keys replay successful requests without another charge for 24 hours. Free site features remain available. [Payment, billing, protocol and data details](docs/agent-api.md).

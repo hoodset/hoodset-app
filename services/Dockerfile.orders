@@ -6,8 +6,10 @@ COPY package.json package-lock.json ./
 RUN npm ci --omit=dev --ignore-scripts && npm cache clean --force
 COPY shared ./shared
 COPY worker/assets.js ./worker/assets.js
+COPY client/finance.js client/funding-math.js ./client/
 COPY scripts/ladder-executor.mjs ./scripts/ladder-executor.mjs
 COPY services ./services
 COPY web/chain/ladder-orders.json ./web/chain/ladder-orders.json
+COPY web/chain/basket-orders.json ./web/chain/basket-orders.json
 COPY web/data/ladder-feeds.json ./web/data/ladder-feeds.json
 CMD ["node", "services/orders-server.mjs"]
