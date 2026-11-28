@@ -3,7 +3,7 @@
   "chainId": 4663,
   "engine": "0xaed958dba441dcd9d2a52291c14e41db7ebebd26",
   "deploymentBlock": 125052763,
-  "executorActive": false,
+  "executorActive": true,
   "markets": [
     {
       "symbol": "AAPL",
@@ -79,7 +79,7 @@
     }
   ],
   "protocolFeeBps": 0,
-  "note": "Engine deployed and runtime, constructor feeds and HSET tariff independently verified. Executor gas funding and controlled mainnet fill verification are pending; payments and deposits remain disabled.",
+  "note": "Funded persistent executor configured for wallet-approved automatic strategies. First controlled mainnet fill remains unverified. Payments and deposits require a fresh matching executor health response.",
   "servicePayment": {
     "token": "0x2c94879c2b482d1838ccce3cd00ffd96a82fbcb8",
     "symbol": "HSET",

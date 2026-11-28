@@ -130,7 +130,7 @@ function updateReviewClock(){
 }
 async function transactionReview(label,tx,details,onIncluded,expiresAt=Date.now()+90000,recovery=null){
  const account=await assertWallet();if(state.review)throw Error('Close the current review first.');
- if(recovery?.kind?.endsWith('.approval')||recovery?.kind==='atomic.deploy'||!recovery&&/^(APPROVE|RESET)/.test(label))expiresAt=Date.now()+600000;
+ if(recovery?.kind?.endsWith('.approval')||['orders.gas','orders.hsetApproval','orders.credits'].includes(recovery?.kind)||recovery?.kind==='atomic.deploy'||!recovery&&/^(APPROVE|RESET)/.test(label))expiresAt=Date.now()+600000;
  const operationKey=transactionKey(tx);await checkPending(saved.activity,account,operationKey,hash=>read.getTransactionReceipt(hash));save();
  const request={...tx,from:account,chainId:CHAIN_ID};await read.call(request);
  const[gas,fee]=await Promise.all([read.estimateGas(request),read.getFeeData()]);const gasLimit=gas*120n/100n,estimate=gasLimit*(fee.maxFeePerGas||fee.gasPrice||0n),eth=await read.getBalance(account);
