@@ -21,9 +21,9 @@ try{
  if(process.argv.includes('--deployment-payload')){
   // Unsigned only. Never sent. Does not require a funded wallet.
   if(result.markets.some(x=>x.error))throw Error('Refusing a deployment payload with unverified feed metadata.');
-  const ar=JSON.parse(fs.readFileSync('web/chain/ladder-orders.json','utf8')),m=result.markets;
-  const tx=await new ContractFactory(ar.abi,ar.bytecode).getDeployTransaction(m.map(x=>x.token),m.map(x=>x.feed),m.map(x=>x.maxAge));
+  const ar=JSON.parse(fs.readFileSync('web/chain/ladder-orders.json','utf8')),m=result.markets,config=JSON.parse(fs.readFileSync('web/data/ladder-orders.json','utf8'));if(!config.servicePayment.executor)throw Error('Verify the separate executor wallet first.');
+  const tx=await new ContractFactory(ar.abi,ar.bytecode).getDeployTransaction(m.map(x=>x.token),m.map(x=>x.feed),m.map(x=>x.maxAge),config.servicePayment.executor,config.servicePayment.recipient);
   const out=process.env.LADDER_DEPLOYMENT_OUTPUT;if(!out)throw Error('Set LADDER_DEPLOYMENT_OUTPUT to an explicit unsigned-payload file path.');
-  fs.writeFileSync(out,JSON.stringify({chainId:4663,runtimeHash:ar.runtimeHash,value:'0',data:tx.data,constructor:{tokens:m.map(x=>x.token),feeds:m.map(x=>x.feed),maxAges:m.map(x=>x.maxAge)},note:'Unsigned gas-only deployment. Creates no strategy and transfers no USDG or HSET.'},null,2)+'\n');
+  fs.writeFileSync(out,JSON.stringify({chainId:4663,runtimeHash:ar.runtimeHash,value:'0',data:tx.data,constructor:{tokens:m.map(x=>x.token),feeds:m.map(x=>x.feed),maxAges:m.map(x=>x.maxAge),executor:config.servicePayment.executor,recipient:config.servicePayment.recipient},note:'Unsigned gas-only deployment. Creates no strategy and transfers no USDG or HSET.'},null,2)+'\n');
  }
 }finally{rpc.destroy();}

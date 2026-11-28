@@ -15,17 +15,25 @@ interface ILadderFeed {
 interface ILadderStock { function oraclePaused() external view returns (bool); }
 
 /// @notice Fixed-budget dip ladders with a net USDG take-profit on actual cost basis.
-/// @dev Independent from basket vaults. No owner/admin, upgrades, fee, sweep or custody key.
+/// @dev Independent from basket vaults. No owner/admin, upgrades, sweep or authority to withdraw another wallet’s assets.
 ///      Anyone may execute a valid bounded route; only the strategy owner may withdraw.
 contract HoodsetLadderOrders is ReentrancyGuard {
     using SafeERC20 for IERC20;
     IERC20 public constant USDG = IERC20(0x5fc5360D0400a0Fd4f2af552ADD042D716F1d168);
     address public constant EXCHANGE = 0x6352a56caadC4F1E25CD6c75970Fa768A3304e64;
     address public constant EXECUTOR = 0x018fEADD83a8f2ad4d2508469a3a3215483C4377;
-    bytes32 public constant BUILD_ID = keccak256("HOODSET_LADDER_ORDERS_V1");
+    bytes32 public constant BUILD_ID = keccak256("HOODSET_LADDER_ORDERS_V2");
     uint256 public constant MAX_FEED_AGE = 86400;
     uint256 private constant TOKEN_TO_USDG = 1e30; // 18 token decimals, 18 price decimals, 6 USDG decimals
     uint256 public nextId = 1;
+    IERC20 public constant HSET = IERC20(0x2c94879c2B482d1838ccce3Cd00FFD96A82FbcB8);
+    uint256 public constant PACKAGE_HSET = 300000 ether;
+    uint256 public constant PACKAGE_CREDITS = 100;
+    address public serviceExecutor;
+    address public serviceRecipient;
+    mapping(address => uint256) public executionCredits;
+    mapping(address => uint256) public executionsUsed;
+    mapping(address => uint256[3]) private _automaticSlots;
     struct Market { address feed; uint8 decimals; uint32 maxAge; }
     struct Strategy {
         address owner;
@@ -40,6 +48,7 @@ contract HoodsetLadderOrders is ReentrancyGuard {
         uint256 cash;
         uint256 tokens;
         uint256 cost;
+        bool automatic;
     }
     struct Level { uint256 price; uint256 budget; uint256 remaining; }
     struct Route { uint256 amount; uint256 minimum; bytes data; }
@@ -49,20 +58,55 @@ contract HoodsetLadderOrders is ReentrancyGuard {
     mapping(address => uint256[]) private _owned;
     error Invalid(); error NotOwner(); error StalePrice(); error Paused();
     error Inactive(); error Changed(); error Limit(); error RouteError(); error TransferError();
+    error NoCredits(); error AutomaticLimit();
+    event CreditsPurchased(address indexed account, address indexed recipient, uint256 hset, uint256 credits);
+    event ExecutionCharged(address indexed account, uint256 indexed id, uint256 credits);
     event Opened(uint256 indexed id, address indexed owner, address indexed token, uint256 budget);
     event Bought(uint256 indexed id, uint256 indexed level, uint256 spent, uint256 received, uint256 cost, uint256 tokens);
     event Sold(uint256 indexed id, uint256 tokens, uint256 received, uint256 cost, uint256 cycle, bool rearmed);
     event Stopped(uint256 indexed id);
     event Withdrawn(uint256 indexed id, address indexed token, uint256 amount);
 
-    constructor(address[] memory tokens, address[] memory feeds, uint32[] memory maxAges) {
-        if (block.chainid != 4663 || tokens.length == 0 || tokens.length > 17 || tokens.length != feeds.length || tokens.length != maxAges.length) revert Invalid();
+    constructor(address[] memory tokens, address[] memory feeds, uint32[] memory maxAges, address executor, address recipient) {
+        if (executor == address(0) || recipient == address(0) || executor == recipient || address(HSET).code.length == 0 || block.chainid != 4663 || tokens.length == 0 || tokens.length > 17 || tokens.length != feeds.length || tokens.length != maxAges.length) revert Invalid();
+        serviceExecutor = executor; serviceRecipient = recipient;
         for (uint256 i; i < tokens.length; i++) {
             if (!CanonicalAssets.allowed(tokens[i]) || tokens[i].code.length == 0 || feeds[i].code.length == 0 || markets[tokens[i]].feed != address(0)) revert Invalid();
             uint8 decimals = ILadderFeed(feeds[i]).decimals();
             if (decimals > 18 || maxAges[i] == 0 || maxAges[i] > MAX_FEED_AGE) revert Invalid();
             markets[tokens[i]] = Market(feeds[i], decimals, maxAges[i]);
         }
+    }
+    function buyCredits(uint16 packages) external nonReentrant {
+        if (packages == 0 || packages > 100 || msg.sender == serviceRecipient) revert Invalid();
+        uint256 amount = PACKAGE_HSET * packages;
+        uint256 beforeBalance = HSET.balanceOf(serviceRecipient);
+        uint256 beforeOwner = HSET.balanceOf(msg.sender);
+        HSET.safeTransferFrom(msg.sender, serviceRecipient, amount);
+        if (HSET.balanceOf(serviceRecipient) != beforeBalance + amount || HSET.balanceOf(msg.sender) != beforeOwner - amount) revert TransferError();
+        uint256 credits = PACKAGE_CREDITS * packages;
+        executionCredits[msg.sender] += credits;
+        emit CreditsPurchased(msg.sender, serviceRecipient, amount, credits);
+    }
+    function automaticCount(address owner) external view returns (uint256 count) {
+        for (uint256 i; i < 3; i++) {
+            Strategy storage s = strategies[_automaticSlots[owner][i]];
+            if (s.active && block.timestamp < s.expiresAt) count++;
+        }
+    }
+    function _reserveAutomatic(address owner, uint256 id) private {
+        if (executionCredits[owner] == 0) revert NoCredits();
+        for (uint256 i; i < 3; i++) {
+            Strategy storage s = strategies[_automaticSlots[owner][i]];
+            if (!s.active || block.timestamp >= s.expiresAt) { _automaticSlots[owner][i] = id; return; }
+        }
+        revert AutomaticLimit();
+    }
+    function _charge(Strategy storage s, uint256 id) private {
+        if (msg.sender != serviceExecutor) return;
+        if (!s.automatic || executionCredits[s.owner] == 0) revert NoCredits();
+        executionCredits[s.owner]--; executionsUsed[s.owner]++;
+        emit ExecutionCharged(s.owner,id,1);
     }
     function levels(uint256 id) external view returns (Level[] memory) { return _levels[id]; }
     function ownedCount(address owner) external view returns (uint256) { return _owned[owner].length; }
@@ -76,17 +120,18 @@ contract HoodsetLadderOrders is ReentrancyGuard {
         value = uint256(answer) * 10 ** (18-m.decimals);
         if (value > 1e30) revert Invalid();
     }
-    function open(address token, uint256[] calldata prices, uint256[] calldata budgets, uint16 profitBps, uint16 maxCycles, uint64 expiresAt) external nonReentrant returns (uint256 id) {
+    function open(address token, uint256[] calldata prices, uint256[] calldata budgets, uint16 profitBps, uint16 maxCycles, uint64 expiresAt, bool automatic) external nonReentrant returns (uint256 id) {
         if (prices.length == 0 || prices.length > 8 || prices.length != budgets.length || profitBps < 100 || profitBps > 10000 || maxCycles == 0 || maxCycles > 100 || expiresAt <= block.timestamp || expiresAt > block.timestamp + 90 days) revert Invalid();
         uint256 mark = price(token); uint256 total;
         id = nextId++;
+        if (automatic) _reserveAutomatic(msg.sender,id);
         for (uint256 i; i < prices.length; i++) {
             if (prices[i] == 0 || prices[i] >= mark || (i > 0 && prices[i] >= prices[i-1]) || budgets[i] < 1e6 || budgets[i] > 1e12) revert Invalid();
             total += budgets[i]; _levels[id].push(Level(prices[i],budgets[i],budgets[i]));
         }
         if (total > 1e12) revert Invalid();
         _pull(total);
-        strategies[id] = Strategy(msg.sender,token,expiresAt,profitBps,maxCycles,0,true,0,total,total,0,0);
+        strategies[id] = Strategy(msg.sender,token,expiresAt,profitBps,maxCycles,0,true,0,total,total,0,0,automatic);
         _owned[msg.sender].push(id);
         emit Opened(id,msg.sender,token,total);
     }
@@ -103,10 +148,12 @@ contract HoodsetLadderOrders is ReentrancyGuard {
         if (index >= _levels[id].length) revert Invalid();
         Level storage row = _levels[id][index];
         if (price(s.token) > row.price || route.amount == 0 || route.amount > row.remaining || route.amount > s.cash) revert Limit();
+        if (msg.sender == serviceExecutor && route.amount != row.remaining) revert Limit();
         uint256 minimum = Math.mulDiv(route.amount,TOKEN_TO_USDG,row.price,Math.Rounding.Ceil);
         if (route.minimum < minimum) revert Limit();
         uint256 output = _swap(address(USDG),s.token,route);
         row.remaining -= route.amount; s.cash -= route.amount; s.cost += route.amount; s.tokens += output; s.revision++;
+        _charge(s,id);
         emit Bought(id,index,route.amount,output,s.cost,s.tokens);
     }
     function sell(uint256 id, uint256 revision, Route calldata route, uint256 deadline) external nonReentrant {
@@ -118,6 +165,7 @@ contract HoodsetLadderOrders is ReentrancyGuard {
         bool repeat = s.cycles < s.maxCycles && s.cash >= s.budget;
         s.active = repeat;
         if (repeat) { Level[] storage rows = _levels[id]; for (uint256 i; i<rows.length; i++) rows[i].remaining = rows[i].budget; }
+        _charge(s,id);
         emit Sold(id,sold,output,cost,s.cycles,repeat);
     }
     function stop(uint256 id) external nonReentrant {

@@ -1,18 +1,29 @@
-import {Interface,parseUnits,keccak256} from 'ethers';
+import {Interface,parseUnits,keccak256,ContractFactory,isAddress} from 'ethers';
 import {ALLOWED,USDG} from '../worker/assets.js';
+export const ORDER_SERVICE=Object.freeze({token:'0x2c94879c2b482d1838ccce3cd00ffd96a82fbcb8',recipient:'0xfff16ba1b3e7766cd89171661d2963fd1eaff0a1',amount:300000n*10n**18n,credits:100,maxAutomatic:3});
 export const LADDER_ABI=[
+ 'function serviceExecutor() view returns(address)',
+ 'function serviceRecipient() view returns(address)',
+ 'function PACKAGE_HSET() view returns(uint256)',
+ 'function PACKAGE_CREDITS() view returns(uint256)',
+ 'function executionCredits(address) view returns(uint256)',
+ 'function executionsUsed(address) view returns(uint256)',
+ 'function automaticCount(address) view returns(uint256)',
+ 'function buyCredits(uint16)',
+ 'event CreditsPurchased(address indexed account,address indexed recipient,uint256 hset,uint256 credits)',
+ 'event ExecutionCharged(address indexed account,uint256 indexed id,uint256 credits)',
  'function BUILD_ID() view returns(bytes32)',
  'function MAX_FEED_AGE() view returns(uint256)',
  'function markets(address) view returns(address feed,uint8 decimals,uint32 maxAge)',
  'function nextId() view returns(uint256)',
- 'function strategies(uint256) view returns(address owner,address token,uint64 expiresAt,uint16 profitBps,uint16 maxCycles,uint16 cycles,bool active,uint256 revision,uint256 budget,uint256 cash,uint256 tokens,uint256 cost)',
+ 'function strategies(uint256) view returns(address owner,address token,uint64 expiresAt,uint16 profitBps,uint16 maxCycles,uint16 cycles,bool active,uint256 revision,uint256 budget,uint256 cash,uint256 tokens,uint256 cost,bool automatic)',
  'function levels(uint256) view returns(tuple(uint256 price,uint256 budget,uint256 remaining)[])',
  'function ownedCount(address) view returns(uint256)',
  'function ownedId(address,uint256) view returns(uint256)',
  'function price(address) view returns(uint256)',
  'function reserved(uint256) view returns(uint256)',
  'function minimumProceeds(uint256) view returns(uint256)',
- 'function open(address,uint256[],uint256[],uint16,uint16,uint64) returns(uint256)',
+ 'function open(address,uint256[],uint256[],uint16,uint16,uint64,bool) returns(uint256)',
  'function stop(uint256)',
  'function withdrawCash(uint256,uint256)',
  'function withdrawTokens(uint256,uint256)',
@@ -25,7 +36,7 @@ export const LADDER_ABI=[
  'event Withdrawn(uint256 indexed id,address indexed token,uint256 amount)'
 ];
 export const LADDER_IFACE=new Interface(LADDER_ABI);
-export const LADDER_BUILD=keccak256(new TextEncoder().encode('HOODSET_LADDER_ORDERS_V1'));
+export const LADDER_BUILD=keccak256(new TextEncoder().encode('HOODSET_LADDER_ORDERS_V2'));
 export const LADDER_SCALE=10n**30n;
 export const ceil=(a,b)=>(a+b-1n)/b;
 const decimal=(x,d)=>{if(!/^(0|[1-9][0-9]{0,11})(\.[0-9]+)?$/.test(String(x)))throw Error('Enter a positive decimal number.');try{return parseUnits(String(x),d);}catch{throw Error('Use at most '+d+' decimal places.');}};
@@ -53,9 +64,11 @@ export function orderPlan(input,mark18=null){
 export function minimumBuy(amount,price18){if(BigInt(amount)<=0n||BigInt(price18)<=0n)throw Error('Invalid buy bound.');return ceil(BigInt(amount)*LADDER_SCALE,BigInt(price18));}
 export function minimumSell(cost,profitBps){if(BigInt(cost)<=0n||!Number.isInteger(Number(profitBps))||Number(profitBps)<100||Number(profitBps)>10000)throw Error('Invalid exit bound.');return ceil(BigInt(cost)*BigInt(10000+Number(profitBps)),10000n);}
 export function ladderTransaction(r){
+ if(r.kind==='orders.gas'){if(!isAddress(r.executor)||BigInt(r.executor)===0n)throw Error('Invalid executor gas wallet.');return{to:r.executor,data:'0x',value:100000000000000n};}
  const id=BigInt(r.id??0),amount=BigInt(r.amount??0);let to=r.engine,data;
- if(r.kind==='orders.approval'){if(!/^0x[0-9a-fA-F]{40}$/.test(r.engine))throw Error('Invalid engine.');to=USDG;data=new Interface(['function approve(address,uint256)']).encodeFunctionData('approve',[r.engine,amount]);}
- else if(r.kind==='orders.open'){const p=orderPlan(r.plan);data=LADDER_IFACE.encodeFunctionData('open',[p.token,p.levels.map(x=>x.price),p.levels.map(x=>x.budget),p.profitBps,p.cycles,r.expiresAt]);}
+ if(r.kind==='orders.approval'||r.kind==='orders.hsetApproval'){if(!/^0x[0-9a-fA-F]{40}$/.test(r.engine))throw Error('Invalid engine.');to=r.kind==='orders.hsetApproval'?ORDER_SERVICE.token:USDG;data=new Interface(['function approve(address,uint256)']).encodeFunctionData('approve',[r.engine,amount]);}
+ else if(r.kind==='orders.credits')data=LADDER_IFACE.encodeFunctionData('buyCredits',[1]);
+ else if(r.kind==='orders.open'){const p=orderPlan(r.plan);data=LADDER_IFACE.encodeFunctionData('open',[p.token,p.levels.map(x=>x.price),p.levels.map(x=>x.budget),p.profitBps,p.cycles,r.expiresAt,r.plan.automatic!==false]);}
  else if(r.kind==='orders.stop')data=LADDER_IFACE.encodeFunctionData('stop',[id]);
  else if(r.kind==='orders.cash')data=LADDER_IFACE.encodeFunctionData('withdrawCash',[id,amount]);
  else if(r.kind==='orders.tokens')data=LADDER_IFACE.encodeFunctionData('withdrawTokens',[id,amount]);
@@ -64,15 +77,23 @@ export function ladderTransaction(r){
 }
 export function ladderReceipt(receipt,r){
  const events=[];for(const log of receipt.logs||[]){if(String(log.address).toLowerCase()!==r.engine.toLowerCase())continue;try{const e=LADDER_IFACE.parseLog(log);if(e)events.push(e);}catch{}}
- const name={'orders.open':'Opened','orders.stop':'Stopped','orders.cash':'Withdrawn','orders.tokens':'Withdrawn'}[r.kind];
- if(r.kind==='orders.approval'){
+ const name={'orders.credits':'CreditsPurchased','orders.open':'Opened','orders.stop':'Stopped','orders.cash':'Withdrawn','orders.tokens':'Withdrawn'}[r.kind];
+ if(r.kind==='orders.approval'||r.kind==='orders.hsetApproval'){
   const erc=new Interface(['event Approval(address indexed owner,address indexed spender,uint256 value)']);
-  const ok=(receipt.logs||[]).some(l=>{if(l.address.toLowerCase()!==USDG.toLowerCase())return false;try{const e=erc.parseLog(l);return e.args.owner.toLowerCase()===r.account&&e.args.spender.toLowerCase()===r.engine.toLowerCase()&&e.args.value===BigInt(r.amount);}catch{return false;}});
-  if(!ok)throw Error('Exact USDG permission was not confirmed.');return {kind:r.kind};
+  const ok=(receipt.logs||[]).some(l=>{if(l.address.toLowerCase()!==(r.kind==='orders.hsetApproval'?ORDER_SERVICE.token:USDG).toLowerCase())return false;try{const e=erc.parseLog(l);return e.args.owner.toLowerCase()===r.account&&e.args.spender.toLowerCase()===r.engine.toLowerCase()&&e.args.value===BigInt(r.amount);}catch{return false;}});
+  if(!ok)throw Error('Exact token permission was not confirmed.');return {kind:r.kind};
  }
- const e=events.find(x=>x.name===name&&(r.kind==='orders.open'||x.args.id===BigInt(r.id)));
+ const e=events.find(x=>x.name===name&&(['orders.open','orders.credits'].includes(r.kind)||x.args.id===BigInt(r.id)));
  if(!e)throw Error('Expected strategy event was not confirmed.');
+ if(r.kind==='orders.credits'&&(e.args.account.toLowerCase()!==r.account||e.args.recipient.toLowerCase()!==ORDER_SERVICE.recipient||e.args.hset!==ORDER_SERVICE.amount||e.args.credits!==100n))throw Error('HSET payment does not match the published order-service package.');
  if(r.kind==='orders.open'&&(e.args.owner.toLowerCase()!==r.account||e.args.token.toLowerCase()!==ALLOWED[r.plan.symbol].toLowerCase()||e.args.budget!==orderPlan(r.plan).total))throw Error('Opened strategy does not match the requested wallet and budget.');
  if(name==='Withdrawn'&&(e.args.amount!==BigInt(r.amount)||e.args.token.toLowerCase()!==(r.kind==='orders.cash'?USDG:ALLOWED[r.symbol]).toLowerCase()))throw Error('Withdrawal event does not match the requested asset and amount.');
- return {kind:r.kind,id:String(e.args.id),engine:r.engine,block:receipt.blockNumber};
+ return {kind:r.kind,...(e.args.id!==undefined?{id:String(e.args.id)}:{credits:String(e.args.credits)}),engine:r.engine,block:receipt.blockNumber};
+}
+
+export async function ladderDeployment(artifact,markets,executor){
+ if(artifact?.version!==2||artifact.contractName!=='HoodsetLadderOrders'||!isAddress(executor)||BigInt(executor)===0n||executor.toLowerCase()===ORDER_SERVICE.recipient)throw Error('Verify the compiled order engine and separate executor wallet first.');
+ if(!Array.isArray(markets)||markets.length<1||markets.length>17||new Set(markets.map(x=>x.symbol)).size!==markets.length)throw Error('Invalid deployment markets.');
+ for(const m of markets)if(!Object.hasOwn(ALLOWED,m.symbol)||!isAddress(m.feed)||BigInt(m.feed)===0n||m.token.toLowerCase()!==ALLOWED[m.symbol].toLowerCase()||!Number.isInteger(m.maxAge)||m.maxAge<1||m.maxAge>86400)throw Error('Unverified deployment feed.');
+ return new ContractFactory(artifact.abi,artifact.bytecode).getDeployTransaction(markets.map(m=>m.token),markets.map(m=>m.feed),markets.map(m=>m.maxAge),executor,ORDER_SERVICE.recipient);
 }

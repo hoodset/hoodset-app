@@ -1,3 +1,4 @@
+import {orderServiceStatus} from './orders-status.js';
 import {catalogueResponse} from './catalogue.js';
 import {agentsResponse} from './agents.js';
 import{marketHistory}from'./open-history.js';
@@ -8,6 +9,7 @@ async function cached(key,ttl,fn){const v=mem.get(key);if(v&&Date.now()-v.at<ttl
 async function remote(url,options={}){const r=await fetch(url,{...options,signal:AbortSignal.timeout(15000)});if(!r.ok){const text=await r.text();throw Object.assign(Error('Upstream request failed ('+r.status+').'),{upstream:r.status,detail:text.slice(0,700)});}return r.json();}
 async function registry(){return cached('assets',60000,async()=>{const d=await remote('https://api.robinhood.com/rhj/assets');const assets=d.assets.filter(a=>ALLOWED[a.tokenSymbol]&&a.status==='ASSET_STATUS_ACTIVE'&&a.deployments.some(d=>d.chainId===CHAIN_ID&&d.contractAddress.toLowerCase()===ALLOWED[a.tokenSymbol].toLowerCase()));return{assets,checkedAt:new Date().toISOString()};});}
 export async function api(request,env){const url=new URL(request.url);const method=request.method;const rpc=env.RH_RPC_URL||'https://rpc.mainnet.chain.robinhood.com';if(url.pathname==='/api/status')return json({chainId:CHAIN_ID,rpcConfigured:true,dedicatedRpc:!!env.RH_RPC_URL,rpcProvider:env.RH_RPC_URL?'Dedicated / server':'Public / direct browser',swapConfigured:true,swapProvider:'OpenOcean',swapTransport:'Direct browser / public API',apiKeyRequired:false,rwaAccess:'Availability depends on issuer restrictions and your jurisdiction',contracts:'Creator-deployed vaults and batch routers; runtime checked before operations',mode:'onchain',serverTime:new Date().toISOString()});if(url.pathname==='/api/assets')return json(await registry());
+if(url.pathname==='/api/orders-status'){if(method!=='GET')return json({error:'GET required.'},405);return json(await orderServiceStatus());}
 if(url.pathname==='/api/catalogue')return catalogueResponse(request,env);
 if(url.pathname==='/api/agents'||url.pathname==='/api/agent-mcp')return agentsResponse(request,env,{publicApi:async path=>{const response=await api(new Request(new URL('/api/'+path,url.origin)),env),data=await response.json();if(!response.ok)throw Error(data.error||'Public basket data is unavailable.');return data;}});
 if(url.pathname==='/api/history'){if(method!=='GET')return json({error:'GET required.'},405);const result=await marketHistory(request,env);return json(result.body,result.status);}

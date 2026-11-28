@@ -1,18 +1,24 @@
 {
-  "version": 1,
+  "version": 2,
   "chainId": 4663,
   "engine": null,
   "deploymentBlock": null,
   "executorActive": false,
   "markets": [],
   "protocolFeeBps": 0,
-  "note": "Planning is available. Mainnet execution needs a deployed verified engine, verified Chainlink token feeds and an operational executor. No HSET tariff is enabled.",
+  "note": "HSET service tariff approved. The engine requires a wallet-signed deployment and funded persistent executor before activation. Payments stay disabled while executor health is unavailable.",
   "servicePayment": {
     "token": "0x2c94879c2b482d1838ccce3cd00ffd96a82fbcb8",
     "symbol": "HSET",
     "decimals": 18,
-    "status": "tariff-pending",
-    "price": null,
-    "recipient": null
-  }
+    "status": "approved",
+    "price": "300000",
+    "recipient": "0xfff16ba1b3e7766cd89171661d2963fd1eaff0a1",
+    "amount": "300000000000000000000000",
+    "credits": 100,
+    "maxAutomatic": 3,
+    "executor": "0x8ada9c803688d28de9ff50e49282c289ef7e8f6d",
+    "expires": false
+  },
+  "executorStatusUrl": "https://executor-production-db8050f4.up.railway.app/health"
 }

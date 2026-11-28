@@ -265,6 +265,6 @@ A domain is not attached yet. Add the actual purchased domain through Sites, use
 
 The Stock Rewards interface and deployment controls are disabled in 2.20.1 at the project owner’s request. Old `#rewards` links return to Discover. Contract and accounting source are retained for review only; no official rewards pool was deployed or funded.
 
-### Ladder orders (2.21.0)
+### Ladder orders (2.22.0)
 
-The new `/#orders` editor supports 1–8 buy levels, a full-position exit above actual acquisition cost, bounded repetition, expiry and saved plans. The separate escrow contract, wallet recovery and permissionless executor are included with EVM tests. **Mainnet execution is not activated**: no order engine is deployed, no executor is running and no HSET tariff is collecting payments. [Implementation, exact accounting and activation requirements](docs/ladder-orders.md).
+`/#orders` supports 1–8 buy levels, a full-position exit above actual acquisition cost, bounded repetition, expiry and saved plans. The owner-approved HSET service package is 300,000 HSET for 100 successful automatic executions with no expiry, up to three active automatic strategies per wallet. Reverted fills cannot consume credits. The engine, onchain billing, wallet deployment/recovery and a persistent executor with encrypted key storage are implemented. **Mainnet activation is pending the owner's engine deployment and gas-reserve funding.** The Railway service is idle and cannot send transactions yet. [Implementation, exact accounting and activation requirements](docs/ladder-orders.md).
