@@ -1,12 +1,85 @@
 {
   "version": 2,
   "chainId": 4663,
-  "engine": null,
-  "deploymentBlock": null,
+  "engine": "0xaed958dba441dcd9d2a52291c14e41db7ebebd26",
+  "deploymentBlock": 125052763,
   "executorActive": false,
-  "markets": [],
+  "markets": [
+    {
+      "symbol": "AAPL",
+      "token": "0xaF3D76f1834A1d425780943C99Ea8A608f8a93f9",
+      "feed": "0x4bDbb3150014c6Ab2C6D9347B0779c49015a2f3f",
+      "maxAge": 86400
+    },
+    {
+      "symbol": "AMD",
+      "token": "0x86923f96303D656E4aa86D9d42D1e57ad2023fdC",
+      "feed": "0xF6d57763DFa625F4A413485261Ab2E71Ff4304CF",
+      "maxAge": 86400
+    },
+    {
+      "symbol": "AMZN",
+      "token": "0x12f190a9F9d7D37a250758b26824B97CE941bF54",
+      "feed": "0x9244830430bC7D9C9A48dd47603F24AD61f7c56e",
+      "maxAge": 86400
+    },
+    {
+      "symbol": "COIN",
+      "token": "0x6330D8C3178a418788dF01a47479c0ce7CCF450b",
+      "feed": "0xA7F7D79D578fb007384BaDF42c8E1D76a6a63bBD",
+      "maxAge": 86400
+    },
+    {
+      "symbol": "GOOGL",
+      "token": "0x2e0847E8910a9732eB3fb1bb4b70a580ADAD4FE3",
+      "feed": "0xA04EE5c4c8827F17e82f93bE9e19DeA221A749a8",
+      "maxAge": 86400
+    },
+    {
+      "symbol": "META",
+      "token": "0xc0D6457C16Cc70d6790Dd43521C899C87ce02f35",
+      "feed": "0x5cBC53D382E56cBb223f118CF8Eefb6c9c2759f5",
+      "maxAge": 86400
+    },
+    {
+      "symbol": "MSFT",
+      "token": "0xe93237C50D904957Cf27E7B1133b510C669c2e74",
+      "feed": "0xaD6D88eab22aa4867Efe807a5311Ed64962f740D",
+      "maxAge": 86400
+    },
+    {
+      "symbol": "NVDA",
+      "token": "0xd0601CE157Db5bdC3162BbaC2a2C8aF5320D9EEC",
+      "feed": "0xCF169363636D73dbBf77733629CB38919d14232d",
+      "maxAge": 86400
+    },
+    {
+      "symbol": "PLTR",
+      "token": "0x894E1EC2D74FFE5AEF8Dc8A9e84686acCB964F2A",
+      "feed": "0x8cd1DFC0fc61fcA55FA77b37e008A90f13364Fce",
+      "maxAge": 86400
+    },
+    {
+      "symbol": "QQQ",
+      "token": "0xD5f3879160bc7c32ebb4dC785F8a4F505888de68",
+      "feed": "0x41ed2c58611790af0760e31e80Bb427e4e83D603",
+      "maxAge": 86400
+    },
+    {
+      "symbol": "SPY",
+      "token": "0x117cc2133c37B721F49dE2A7a74833232B3B4C0C",
+      "feed": "0xa68CA83408bE3f78d1c58a82081c619e9d21486d",
+      "maxAge": 86400
+    },
+    {
+      "symbol": "TSLA",
+      "token": "0x322F0929c4625eD5bAd873c95208D54E1c003b2d",
+      "feed": "0xE4479F01738B4e8C428CD8eB72D47AB9BC3c7de6",
+      "maxAge": 86400
+    }
+  ],
   "protocolFeeBps": 0,
-  "note": "HSET service tariff approved. The engine requires a wallet-signed deployment and funded persistent executor before activation. Payments stay disabled while executor health is unavailable.",
+  "note": "Engine deployed and runtime, constructor feeds and HSET tariff independently verified. Executor gas funding and controlled mainnet fill verification are pending; payments and deposits remain disabled.",
   "servicePayment": {
     "token": "0x2c94879c2b482d1838ccce3cd00ffd96a82fbcb8",
     "symbol": "HSET",
@@ -20,5 +93,6 @@
     "executor": "0x8ada9c803688d28de9ff50e49282c289ef7e8f6d",
     "expires": false
   },
-  "executorStatusUrl": "https://executor-production-db8050f4.up.railway.app/health"
+  "executorStatusUrl": "https://executor-production-db8050f4.up.railway.app/health",
+  "deploymentHash": "0x1b26d8995d2fc2d408cae8e4b6ec049b31682a2e40bb423c7cd9e8de6b55e9e8"
 }

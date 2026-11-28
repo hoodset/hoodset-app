@@ -4,7 +4,7 @@ HOODSET's standalone implementation of a dip-buy ladder with an exit based on th
 
 ## Release status
 
-The editor, saved plans, escrow and service-credit contracts, wallet deployment/payment/recovery flows and persistent Railway executor are implemented. **The engine is not yet deployed on mainnet.** The persistent executor is running in an idle state, with transaction sending disabled and no funded ETH balance. No mainnet fills or HSET payments for orders have been performed. `engine: null` and the server health gate prevent payments and funding until activation.
+The editor, saved plans, escrow and service-credit contracts, wallet deployment/payment/recovery flows and persistent Railway executor are implemented. **The engine is deployed on RH mainnet at `0xaed958dba441dcd9d2a52291c14e41db7ebebd26`, block 125052763 ([deployment receipt](https://robinhoodchain.blockscout.com/tx/0x1b26d8995d2fc2d408cae8e4b6ec049b31682a2e40bb423c7cd9e8de6b55e9e8)).** Its runtime hash, exact constructor inputs, executor and tariff were independently verified. The persistent executor remains idle with transaction sending disabled. No mainnet fills or HSET payments for orders have been verified. `executorActive: false` and the server health gate prevent payments and strategy deposits until funded activation.
 
 The owner approved this initial tariff: **300,000 canonical HSET buys 100 successful automatic executions, without expiry; up to 3 active automatic strategies per wallet.** One full remaining buy level or one full-position sale uses one credit. Price checks and reverted transactions use none. The service pays automatic fill gas; the user pays gas for permissions, credit purchases, opening, stopping and withdrawals. Prices may be changed only by a new engine deployment, not an admin change to this contract.
 
@@ -43,7 +43,7 @@ Each fill carries the strategy revision and a short deadline. A fill or owner ch
 
 ## Activation checklist for the operator
 
-These are deployment requirements, not actions already performed:
+The engine deployment and exact bytecode/constructor verification are complete. Source verification, funded activation and a first mainnet fill remain operator requirements:
 
 1. Review the contract and tests independently. Verify canonical token deployments and corresponding token-price proxies using [Robinhood docs](https://docs.robinhood.com/chain/oracles-and-price-feeds/) and [Chainlink's Robinhood catalog](https://docs.chain.link/data-feeds/tokenized-equity-feeds/robinhood). Record the full addresses and source/date; do not guess or substitute raw-underlying feeds. The release includes the 12 matches from the official catalog in `web/data/ladder-feeds.json` (Shared SVR proxies, 8 decimals, 86,400-second heartbeat). `node scripts/check-ladder-feeds.mjs` checks metadata and the current round onchain without signing. AVGO, JPM, NFLX, V and XOM have no catalog match in this snapshot; they remain planning-only. A catalog heartbeat is not evidence of a recent round.
 2. Compile with `node scripts/compile-ladder-orders.mjs`. The published standard JSON includes dependencies. A deployment accepts arrays of canonical token addresses, verified price feeds fixed maximum ages (not exceeding the published heartbeat), executor and service recipient, and spends ETH gas only. Deployment does not create an order or transfer USDG/HSET. The owner must separately review and sign it. The website’s Operator setup reconstructs the exact deployment and shows the full executor and recipient addresses.
