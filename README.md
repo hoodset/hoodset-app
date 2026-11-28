@@ -1,5 +1,11 @@
 # HOODSET
 
+## Verified basket issuance and redemption
+
+[Mainnet receipts and component backing](https://www.hoodset.space/proof.html) are available as a plain HTML page without JavaScript or a wallet. A successful mint issued **0.047872579605240611 MYCHIP** on 27 November 2026; a subsequent full redemption burned those shares and returned **4.938350 USDG**. The dated post-exit snapshot records zero outstanding shares. This is confirmed historical issuance, not a claim of current TVL. [Machine-readable dated evidence](web/data/mainnet-evidence.json) and a [read-only RPC verifier](scripts/verify-mainnet-evidence.mjs) accompany the receipts.
+
+Public allocation templates are starting mixes without issued shares. New **Basket Orders** is a separate automatic execution engine awaiting deployment and activation; that pending status does not describe the already deployed manual vault and basket router.
+
 ## Basket Orders (2.23.0)
 
 [Basket Orders](https://www.hoodset.space/#basket-orders) adds complete-basket limit planning, live full-composition quote checks, an independent USDG escrow contract and wallet-reviewed creation/cancellation. The limit is maximum net USDG per full basket share. A successful one-shot fill buys all components, mints in the existing vault and sends the shares and component leftovers to the owner. One Basket Orders service credit covers the complete fill. Its prepared 300,000 HSET / 100 executions ledger is separate from Ladder Orders and API credits.
@@ -133,9 +139,9 @@ The custom Cloudflare Worker is bundled at `dist/server/index.js` with embedded 
 
 The release has tests for OpenOcean's recorded mainnet buy/sell calldata, malicious recipient/router/asset/amount substitutions, minimum output and expiry, wallet/chain binding, actual transfer settlement, and pending transaction duplicate protection. The basket contract integration checks use a local EVM. A known broadcast with no receipt remains pending and blocks resubmission of the same operation across reloads; a timeout is not a failed transaction.
 
-The completed mainnet test and its exact scope are documented at the top of this README. Every future funded operation requires the connected owner to review and confirm in their wallet. No transaction is submitted by a server.
+The completed mainnet test and its exact scope are documented at the top of this README. Manual basket operations require the connected owner to review and confirm in their wallet. Separately funded automatic orders may be executed by the configured service within their owner-approved limits.
 
-There is no global vault/community indexer or full historical cost basis/P&L. Known vaults are a local address book plus imported/shared addresses. Charts use real observations collected by this browser, with no synthetic performance.
+The public catalogue stores opt-in, runtime-checked vault addresses; it does not discover every vault on the chain. A browser-local address book remains available. Full historical cost basis/P&L is not implemented. Charts use real observations collected by this browser, with no synthetic performance.
 
 References: https://docs.openocean.finance/docs/swap-api/v4, https://docs.openocean.finance/docs/swap-api/api-pricing-and-access, https://docs.openocean.finance/docs/contracts, https://github.com/openocean-finance/OpenOceanExchangeV2, https://docs.robinhood.com/chain/stock-tokens/.
 
@@ -163,7 +169,7 @@ The selected wallet can restore an existing `eth_accounts` permission after relo
 
 Component funding remembers the vault, account and intended shares. Continue funding returns from the token market to a new onchain preview; saved amounts are never an executable order. Stock Token balances in portfolio open a sell form with the available quantity, still requiring a fresh quote and wallet confirmation.
 
-Submitted activity reconciles actual receipts on refresh. Swap recovery verifies token transfer deltas; vault deployment recovery verifies runtime and canonical composition before adding the address. Missing receipts remain pending, settlement failures remain visible, and no recovery step sends a transaction. Gas affordability and exact input balance are checked before wallet review. This release has not completed a wallet-funded mainnet round trip.
+Submitted activity reconciles actual receipts on refresh. Swap recovery verifies token transfer deltas; vault deployment recovery verifies runtime and canonical composition before adding the address. Missing receipts remain pending, settlement failures remain visible, and no recovery step sends a transaction. Gas affordability and exact input balance are checked before wallet review. At the time of this historical 2.3 release, the wallet-funded mainnet round trip had not yet been completed. The later confirmed mint and redemption receipts are linked under Current mainnet deployment above.
 
 ### Typography, version 2.3.1
 
@@ -248,7 +254,7 @@ The exit verifies AssetsRedeemed, the share burn and all component transfer delt
 
 Progress is local to this browser and wallet. Reload verifies calldata, nonces and receipts; pending and unknown broadcasts block another send. Hash recovery supports an identical same-nonce speed-up and confirmed zero-value self-cancellation. Unknown outcomes remain unresolved after a blocked retry. Other known pending basket operations are checked before a new wallet send. Keep browser storage until the exit is completed.
 
-Tests exercise a full seven-component exit, reload, exact/reset approvals, refunded remainders, missing liquidity, overselling, stale/missing prices, changed wallet/network, malformed progress, altered calldata, rejects, pending/reverted receipts and hash recovery. Local EVM tests check actual burn/transfer events and preserve reserve backing during full redemption. These tests do not establish a completed funded mainnet sale or current liquidity for every pair.
+Tests exercise a full seven-component exit, reload, exact/reset approvals, refunded remainders, missing liquidity, overselling, stale/missing prices, changed wallet/network, malformed progress, altered calldata, rejects, pending/reverted receipts and hash recovery. Local EVM tests check actual burn/transfer events and preserve reserve backing during full redemption. These local tests alone do not establish mainnet settlement or current liquidity for every pair. The later funded mainnet redemption receipt is linked under Current mainnet deployment above.
 
 ## Template curation (November 27, 2026)
 
@@ -257,15 +263,15 @@ Catalog templates separate compute hardware, public-cloud AI platforms and enter
 Saved custom mixes retain their assets and weights and appear as “Your mix”. Existing deployed vault quantities, names and initial weights are immutable and are never rewritten by a catalog update. In particular the existing seven-component MYCHIP vault differs from the current three-component compute-hardware template.
 
 
-## Public release preparation (2.10)
+## Historical release preparation (2.10, superseded by 2.11–2.12)
 
 GitHub and X links point to `hoodset/hoodset-app` and `@hoodsetq`. Server-rendered Open Graph/Twitter metadata, canonical URL, robots.txt and sitemap.xml use the incoming Site origin. A future custom domain therefore needs no replacement of the preview host in source. `web/assets/social-cover.png` reuses the selected HOODSET editorial artwork. No ticker, contract address or domain purchase is invented.
 
-The existing Site is public. Twelve Data Basic was confirmed by the builder on November 27: public historical output is now disabled until appropriate external display/distribution rights are configured. `/api/history` stops before reading its cache or using provider credits. It returns a clear unavailable status and empty series, so annual returns stay unranked instead of becoming fabricated percentages. Live RH reference marks and OpenOcean trading remain independent. Do not set the display-rights flag merely because the API key works.
+This section records the historical 2.10 state. The later free-history/Vercel release and confirmed funded test above supersede these steps. At 2.10 the existing Site was public. Twelve Data Basic was confirmed by the builder on November 27: public historical output is now disabled until appropriate external display/distribution rights are configured. `/api/history` stops before reading its cache or using provider credits. It returns a clear unavailable status and empty series, so annual returns stay unranked instead of becoming fabricated percentages. Live RH reference marks and OpenOcean trading remain independent. Do not set the display-rights flag merely because the API key works.
 
-The read-only mainnet check on November 27 returned validated NVDA buy and sell routes. The existing connected wallet's basket check at 5 USDG stopped for insufficient USDG before swaps. This is not a funded round trip. Before the wallet test, fund the same wallet with the agreed USDG budget plus ETH for gas, then use the existing vault's Buy basket with USDG flow. The user confirms every transaction; sell only shares from the completed test and inspect all receipts.
+At the earlier 2.10 checkpoint, a read-only mainnet check returned validated NVDA buy and sell routes, but the connected wallet's 5 USDG basket check stopped for insufficient USDG before swaps. That checkpoint was not a funded round trip. The subsequent wallet-confirmed mint and full redemption were completed and are documented under Current mainnet deployment above.
 
-A domain is not attached yet. Add the actual purchased domain through Sites, use the exact DNS validation/routing records returned for it, then validate HTTPS and the anonymous root/API/social-image responses. Do not guess records or use another project's hosting target. Browser-local drafts, watchlists and transaction progress belong to the old origin: complete outstanding operations on that origin and keep it accessible. Onchain balances and vault addresses are independent of the domain; import the same vault address on the new host.
+A domain had not been attached at that checkpoint. The current public deployment uses https://www.hoodset.space on the separate HOODSET Vercel project. Browser-local drafts, watchlists and transaction progress belong to the old origin: complete outstanding operations on that origin and keep it accessible. Onchain balances and vault addresses are independent of the domain; import the same vault address on the new host.
 
 ## Deferred Stock Rewards experiment
 

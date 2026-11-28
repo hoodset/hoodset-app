@@ -1,0 +1,235 @@
+{
+  "schemaVersion": 1,
+  "chainId": 4663,
+  "verifiedAt": "2026-11-28T20:03:33.177Z",
+  "rpc": "https://rpc.mainnet.chain.robinhood.com",
+  "scope": "Historical funded manual basket issuance and full redemption; not automatic Basket Orders execution, current TVL or an audit.",
+  "contracts": {
+    "vault": "0x3153a84df153d29f78326e577fa00079083b943a",
+    "vaultRuntimeHash": "0xff6b4155860a506a2188d2bf92c001ab7362e8303cb304ed65243d64e5adc658",
+    "router": "0x256aa32b5d9c709e1588d21ff80a31b0f6446672",
+    "routerRuntimeHash": "0x03fdafa385dbfe67235011d471822273e3a2c84fac5ab305058959db602df5a2"
+  },
+  "receipts": [
+    {
+      "hash": "0x0f388f7b589ead2a674e2715db7f5f8fb281e133c593ddf037f735a51ccbafd7",
+      "status": 1,
+      "block": 123998825,
+      "blockTime": "2026-11-27T04:50:17.000Z",
+      "from": "0x2980397CC5B7E14dc858c865410B0b79c9db268D",
+      "to": "0x256aa32B5d9C709E1588D21Ff80a31b0f6446672",
+      "events": [
+        {
+          "address": "0x3153a84df153d29f78326e577fa00079083b943a",
+          "event": "Transfer",
+          "args": {
+            "from": "0x0000000000000000000000000000000000000000",
+            "to": "0x2980397CC5B7E14dc858c865410B0b79c9db268D",
+            "value": "47872579605240611"
+          }
+        },
+        {
+          "address": "0x3153a84df153d29f78326e577fa00079083b943a",
+          "event": "SharesMinted",
+          "args": {
+            "owner": "0x256aa32B5d9C709E1588D21Ff80a31b0f6446672",
+            "receiver": "0x2980397CC5B7E14dc858c865410B0b79c9db268D",
+            "shares": "47872579605240611",
+            "amounts": [
+              "8359634315372489",
+              "1737661691660277",
+              "2361187072916107",
+              "1443706173608318",
+              "1725736352740878",
+              "1922632165514995",
+              "2914616718736111"
+            ]
+          }
+        },
+        {
+          "address": "0x256aa32b5d9c709e1588d21ff80a31b0f6446672",
+          "event": "BasketBought",
+          "args": {
+            "owner": "0x2980397CC5B7E14dc858c865410B0b79c9db268D",
+            "vault": "0x3153a84DF153d29f78326E577Fa00079083B943a",
+            "usdgSpent": "3692535",
+            "shares": "47872579605240611",
+            "contributed": [
+              "8404416066695708",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0",
+              "0"
+            ],
+            "deposited": [
+              "8359634315372489",
+              "1737661691660277",
+              "2361187072916107",
+              "1443706173608318",
+              "1725736352740878",
+              "1922632165514995",
+              "2914616718736111"
+            ],
+            "refunds": [
+              "44781751323219",
+              "5209913768636",
+              "7669446731659",
+              "2490207852969",
+              "0",
+              "22401868898803",
+              "32263836283655"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "hash": "0x7c3c3753b5943dd5cb05fc2a96ebc71aa4b37a4ec3d3e7e32d0d25228856cd8e",
+      "status": 1,
+      "block": 124008519,
+      "blockTime": "2026-11-27T05:09:29.000Z",
+      "from": "0x2980397CC5B7E14dc858c865410B0b79c9db268D",
+      "to": "0x256aa32B5d9C709E1588D21Ff80a31b0f6446672",
+      "events": [
+        {
+          "address": "0x3153a84df153d29f78326e577fa00079083b943a",
+          "event": "Transfer",
+          "args": {
+            "from": "0x2980397CC5B7E14dc858c865410B0b79c9db268D",
+            "to": "0x256aa32B5d9C709E1588D21Ff80a31b0f6446672",
+            "value": "47872579605240611"
+          }
+        },
+        {
+          "address": "0x3153a84df153d29f78326e577fa00079083b943a",
+          "event": "Transfer",
+          "args": {
+            "from": "0x256aa32B5d9C709E1588D21Ff80a31b0f6446672",
+            "to": "0x0000000000000000000000000000000000000000",
+            "value": "47872579605240611"
+          }
+        },
+        {
+          "address": "0x3153a84df153d29f78326e577fa00079083b943a",
+          "event": "AssetsRedeemed",
+          "args": {
+            "owner": "0x256aa32B5d9C709E1588D21Ff80a31b0f6446672",
+            "receiver": "0x256aa32B5d9C709E1588D21Ff80a31b0f6446672",
+            "shares": "47872579605240611",
+            "amounts": [
+              "8359634315372489",
+              "1737661691660277",
+              "2361187072916107",
+              "1443706173608318",
+              "1725736352740878",
+              "1922632165514995",
+              "2914616718736111"
+            ]
+          }
+        },
+        {
+          "address": "0x256aa32b5d9c709e1588d21ff80a31b0f6446672",
+          "event": "BasketSold",
+          "args": {
+            "owner": "0x2980397CC5B7E14dc858c865410B0b79c9db268D",
+            "vault": "0x3153a84DF153d29f78326E577Fa00079083B943a",
+            "shares": "47872579605240611",
+            "usdgReceived": "4938350",
+            "amounts": [
+              "8359634315372489",
+              "1737661691660277",
+              "2361187072916107",
+              "1443706173608318",
+              "1725736352740878",
+              "1922632165514995",
+              "2914616718736111"
+            ]
+          }
+        }
+      ]
+    }
+  ],
+  "snapshot": {
+    "address": "0x3153a84df153d29f78326e577fa00079083b943a",
+    "creator": "0x2980397cc5b7e14dc858c865410b0b79c9db268d",
+    "chainId": 4663,
+    "runtimeHash": "0xff6b4155860a506a2188d2bf92c001ab7362e8303cb304ed65243d64e5adc658",
+    "name": "AI & Chips Set",
+    "symbol": "MYCHIP",
+    "thesis": "Chips, cloud infrastructure and the software behind AI.",
+    "createdAt": 1795732549,
+    "block": 125259416,
+    "blockTime": 1795896210,
+    "checkedAt": 1795896212777,
+    "supply": "0",
+    "maxSupply": "100000000000000000000",
+    "symbols": [
+      "NVDA",
+      "AMD",
+      "AVGO",
+      "MSFT",
+      "GOOGL",
+      "AMZN",
+      "PLTR"
+    ],
+    "weights": [
+      2500,
+      1500,
+      1500,
+      1500,
+      1000,
+      1000,
+      1000
+    ],
+    "initial": [
+      "174622599916411424",
+      "36297640653357531",
+      "49322327987891149",
+      "30157267177018273",
+      "36048534818290043",
+      "40161449025080824",
+      "60882800608828006"
+    ],
+    "available": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "reserved": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0"
+    ],
+    "balances": [
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0",
+      "0"
+    ]
+  },
+  "historicalSupplyRead": "Unavailable through this public RPC. Historical issuance and redemption are verified from successful transaction receipt events.",
+  "basketOrders": {
+    "status": "awaiting-deployment-and-activation",
+    "fundedMainnetFillConfirmed": false
+  },
+  "projectToken": {
+    "symbol": "HSET",
+    "address": "0x2c94879c2b482d1838ccce3cd00ffd96a82fbcb8",
+    "backedByBasketAssets": false
+  },
+  "readOnly": true,
+  "broadcast": false
+}

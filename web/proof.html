@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#11120f">
+  <title>HOODSET — Mainnet mint and redemption receipts</title>
+  <meta name="description" content="Confirmed HOODSET basket-share mint and full redemption on Robinhood Chain. Transaction receipts, component quantities, runtime hashes and a dated empty-vault snapshot after exit.">
+  <link rel="canonical" href="https://www.hoodset.space/proof.html">
+  <link rel="icon" href="/assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/fonts.css">
+  <link rel="stylesheet" href="/proof.css">
+</head>
+<body>
+  <header><a class="brand" href="/"><img src="/assets/favicon.svg" alt="" width="38" height="38">HOODSET<span>.</span></a><a href="/#catalogue">OPEN VAULT CATALOGUE</a></header>
+  <main>
+    <div class="eyebrow">MAINNET RECEIPTS / ROBINHOOD CHAIN 4663</div>
+    <h1>ISSUED.<br>REDEEMED.<br><span>ONCHAIN.</span></h1>
+    <p class="intro">Basket shares were issued and fully redeemed on Robinhood Chain. The confirmed transactions below show both steps. The tested vault is empty after the owner sold the complete position.</p>
+    <div class="totals" aria-label="Historical mainnet test results">
+      <div><small>SHARES MINTED / MYCHIP</small><strong>0.047872579605240611</strong></div>
+      <div><small>SHARES BURNED / MYCHIP</small><strong>0.047872579605240611</strong></div>
+      <div><small>USDG RETURNED BY EXIT</small><strong>4.938350</strong></div>
+    </div>
+    <section>
+      <h2>THE CONFIRMED PATH.</h2>
+      <div class="steps">
+        <article><span class="eyebrow">BUY COMPONENTS & MINT</span><h3>Shares issued to the wallet.</h3><p><code>SharesMinted</code>, the share mint <code>Transfer</code> and <code>BasketBought</code> agree on <b>0.047872579605240611 MYCHIP</b>.</p><p>The transaction contributed previously purchased NVDA, spent <b>3.692535 USDG</b> on the remaining components and deposited all seven assets. It was not a new seven-token purchase entirely inside this one receipt.</p><p class="metadata">27 Nov 2026, 04:50:17 UTC<br>RH block 123998825 · receipt status 1</p><a class="action" href="https://robinhoodchain.blockscout.com/tx/0x0f388f7b589ead2a674e2715db7f5f8fb281e133c593ddf037f735a51ccbafd7">OPEN MINT RECEIPT</a></article>
+        <article><span class="eyebrow">REDEEM & SELL ALL COMPONENTS</span><h3>The complete position exited.</h3><p><code>AssetsRedeemed</code>, the share burn <code>Transfer</code> and <code>BasketSold</code> confirm the same share quantity was redeemed. All seven redeemed components were sold and <b>4.938350 USDG</b> returned.</p><p>The original test spent 5 USDG across the earlier NVDA purchase and batch purchase. Loose purchase refunds remained separately in the wallet; ETH gas was extra. This is a settlement test, not an investment return claim.</p><p class="metadata">27 Nov 2026, 05:09:29 UTC<br>RH block 124008519 · receipt status 1</p><a class="action" href="https://robinhoodchain.blockscout.com/tx/0x7c3c3753b5943dd5cb05fc2a96ebc71aa4b37a4ec3d3e7e32d0d25228856cd8e">OPEN REDEMPTION RECEIPT</a></article>
+      </div>
+    </section>
+    <section>
+      <h2>WHAT BACKED THOSE SHARES.</h2>
+      <p>These are the actual quantities deposited for the minted position and returned by redemption, in Stock Token units. They are historical transaction amounts, not current holdings or quantities per full share.</p>
+      <div class="table-scroll"><table><thead><tr><th>Stock Token</th><th>Deposited on mint</th><th>Redeemed on exit</th></tr></thead><tbody>
+        <tr><th scope="row">NVDA</th><td>0.008359634315372489</td><td>0.008359634315372489</td></tr>
+        <tr><th scope="row">AMD</th><td>0.001737661691660277</td><td>0.001737661691660277</td></tr>
+        <tr><th scope="row">AVGO</th><td>0.002361187072916107</td><td>0.002361187072916107</td></tr>
+        <tr><th scope="row">MSFT</th><td>0.001443706173608318</td><td>0.001443706173608318</td></tr>
+        <tr><th scope="row">GOOGL</th><td>0.001725736352740878</td><td>0.001725736352740878</td></tr>
+        <tr><th scope="row">AMZN</th><td>0.001922632165514995</td><td>0.001922632165514995</td></tr>
+        <tr><th scope="row">PLTR</th><td>0.002914616718736111</td><td>0.002914616718736111</td></tr>
+      </tbody></table></div>
+    </section>
+    <section class="snapshot">
+      <span class="eyebrow">DATED SNAPSHOT / NOT LIVE TVL</span>
+      <h2>ZERO AFTER FULL EXIT.</h2>
+      <p>At RH block <b>125259416</b>, checked <time datetime="2026-11-28T20:03:33.177Z">28 Nov 2026, 20:03 UTC</time>, this vault had <b>0 issued shares</b>, zero active backing and zero reserves for each component. No capital is claimed to remain in this test vault. A zero supply after redemption does not erase the earlier issuance receipts.</p>
+      <a href="/#basket/0x3153a84df153d29f78326e577fa00079083b943a">Read the vault's current state in HOODSET</a>
+    </section>
+    <section>
+      <h2>VERIFY THE CONTRACTS.</h2>
+      <dl>
+        <dt>Existing vault / MYCHIP</dt><dd><a href="https://robinhoodchain.blockscout.com/address/0x3153a84df153d29f78326e577fa00079083b943a">0x3153a84df153d29f78326e577fa00079083b943a</a><p>Legacy onchain name: AI & Chips Set. Its seven-token composition is distinct from the current allocation templates.</p><small>Runtime hash</small><code>0xff6b4155860a506a2188d2bf92c001ab7362e8303cb304ed65243d64e5adc658</code></dd>
+        <dt>Deployed basket router</dt><dd><a href="https://robinhoodchain.blockscout.com/address/0x256aa32b5d9c709e1588d21ff80a31b0f6446672">0x256aa32b5d9c709e1588d21ff80a31b0f6446672</a><small>Runtime hash</small><code>0x03fdafa385dbfe67235011d471822273e3a2c84fac5ab305058959db602df5a2</code></dd>
+      </dl>
+      <p>Both deployed runtime hashes were checked against the compiled HOODSET builds using the official RH mainnet RPC. Historical supply calls were unavailable through that public endpoint; historical issuance and redemption were checked from the successful receipt events.</p>
+      <div class="links"><a href="/data/mainnet-evidence.json">Dated evidence JSON</a><a href="https://github.com/hoodset/hoodset-app/blob/main/scripts/verify-mainnet-evidence.mjs">Read-only verification script</a><a href="https://github.com/hoodset/hoodset-app/blob/main/contracts/HoodsetVault.sol">Vault source</a><a href="https://github.com/hoodset/hoodset-app/blob/main/contracts/HoodsetBasketRouter.sol">Router source</a></div>
+    </section>
+    <section>
+      <h2>SCOPE & CURRENT STATUS.</h2>
+      <p>The receipts demonstrate issuance, component backing and full redemption for this particular funded test. They do not establish liquidity for other amounts or baskets, active users, ongoing TVL, future performance or an independent contract audit.</p>
+      <p>Public allocation templates are starting mixes. They do not have issued shares until someone deploys and funds a vault. <b>Basket Orders is a separate new engine awaiting wallet-confirmed deployment and operator activation.</b> This manual basket round trip does not prove an automatic Basket Orders fill.</p>
+      <p><b>$HSET is a separate service token.</b> It is not MYCHIP and is not backed by the basket's Stock Tokens. RH Stock Tokens themselves provide the issuer-defined economic exposure; basket shares do not grant direct shareholder rights.</p>
+    </section>
+    <footer><a href="/">OPEN HOODSET</a><a href="https://github.com/hoodset/hoodset-app">GITHUB</a><a href="/#data">DATA & NETWORK</a></footer>
+  </main>
+</body>
+</html>
