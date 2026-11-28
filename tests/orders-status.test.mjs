@@ -5,3 +5,7 @@ test('order status fails closed for an offline or stale executor',async()=>{awai
 test('order status rejects malformed address and oversized responses',async()=>{await assert.rejects(()=>orderServiceStatus({clock:()=>now,fetcher:async()=>Response.json({...health,executor:'bad'})}),/invalid/);await assert.rejects(()=>orderServiceStatus({clock:()=>now,fetcher:async()=>new Response('x'.repeat(12001))}),/Invalid/);});
 
 test('order status refuses redirects instead of following a different source',async()=>{await assert.rejects(()=>orderServiceStatus({clock:()=>now,fetcher:async()=>new Response('',{status:302,headers:{location:'https://example.com'}})}),/unavailable/);});
+import statusHandler from '../api/status.js';
+test('existing status function serves order health and refuses a write method',async()=>{
+ const old=globalThis.fetch;globalThis.fetch=async()=>Response.json({...health,lastPollAt:Date.now()});try{const response=await statusHandler.fetch(new Request('https://www.hoodset.space/api/status?section=orders'));assert.equal(response.status,200);assert.equal((await response.json()).available,true);const write=await statusHandler.fetch(new Request('https://www.hoodset.space/api/status?section=orders',{method:'POST'}));assert.equal(write.status,405);}finally{globalThis.fetch=old;}
+});
