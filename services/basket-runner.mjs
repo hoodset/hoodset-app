@@ -1,15 +1,27 @@
 import {Contract,keccak256} from 'ethers';
-import {BASKET_ABI,BASKET_BUILD,BASKET_SERVICE,BASKET_ROUTER} from '../shared/basket-orders.js';
+import {BASKET_ABI,BASKET_BUILD,BASKET_SERVICE,BASKET_ROUTER,minimumBasketShares} from '../shared/basket-orders.js';
 import {readBasketVault,basketReferencePrices,prepareBasketExecution} from '../shared/basket-execution.js';
 const same=(a,b)=>String(a||'').toLowerCase()===String(b||'').toLowerCase();
 export function createBasketRunner({rpc,executor,json,artifact,quote,clock=Date.now}){
  const health={engine:null,mode:'awaiting-engine',acceptingPayments:false,watching:0,lastCheckAt:null,lastReason:'',error:''};
  let config,contract,scan=1n,cursor=0;const watch=new Set(),nextCheck=new Map();
+ async function preflight(){
+  if(health.preflight&&clock()-health.preflight.checkedAt<900000)return;
+  try{
+   const v=await readBasketVault(rpc,'0x3153a84df153d29f78326e577fa00079083b943a');
+   const prices=await basketReferencePrices(v,json,clock),budget=25000000n,maxPrice=10n**30n;
+   const order={vault:v.address,budget,maxPrice,minimumShares:minimumBasketShares(budget,maxPrice),active:true,revision:0n,expiresAt:BigInt(Math.floor(clock()/1000)+3600)};
+   const p=await prepareBasketExecution({id:0n,order,vault:v,prices,quote,clock});
+   if(p.skip)throw Error(p.skip);
+   health.preflight={checkedAt:clock(),available:true,readOnly:true,broadcast:false,components:v.symbols.length,minimumShares:String(p.minimumShares)};
+  }catch(e){health.preflight={checkedAt:clock(),available:false,readOnly:true,broadcast:false,error:String(e.shortMessage||e.message).replace(/https?:\/\/\S+/g,'[endpoint]').slice(0,180)};}
+ }
  async function configure(){
   health.acceptingPayments=false;
   try{
    const c=await json('https://www.hoodset.space/data/basket-orders.json');
    if(c.version!==1||c.chainId!==4663)throw Error('Invalid Basket Orders manifest.');
+   health.error='';await preflight();
    if(!c.engine){config=null;contract=null;health.engine=null;health.mode='awaiting-engine';return;}
    if(!same(c.executor,executor)||!same(c.router,BASKET_ROUTER)||c.servicePayment?.status!=='approved'||!same(c.servicePayment?.recipient,BASKET_SERVICE.recipient)||!same(c.servicePayment?.token,BASKET_SERVICE.token)||c.servicePayment?.amount!==String(BASKET_SERVICE.amount)||c.servicePayment?.credits!==100||c.servicePayment?.ledger!=='basket-orders')throw Error('Basket service tariff or executor mismatch.');
    if(keccak256(await rpc.getCode(c.engine))!==artifact.runtimeHash)throw Error('Basket engine runtime mismatch.');
@@ -19,7 +31,7 @@ export function createBasketRunner({rpc,executor,json,artifact,quote,clock=Date.
    contract=engine;config=c;health.engine=c.engine.toLowerCase();health.error='';health.mode=c.executorActive?'ready':'inactive';
   }catch(e){config=null;contract=null;health.mode='unavailable';health.error=String(e.shortMessage||e.message).slice(0,180);}
  }
- function availability(canSend){health.acceptingPayments=!!contract&&config?.executorActive===true&&canSend;if(health.acceptingPayments)health.mode='running';else if(contract)health.mode='inactive';}
+ function availability(canSend){health.acceptingPayments=!!contract&&config?.executorActive===true&&canSend&&health.preflight?.available===true;if(health.acceptingPayments)health.mode='running';else if(contract)health.mode=health.preflight?.available===true?'inactive':'routes-unavailable';}
  async function next(block){
   if(!contract||!health.acceptingPayments)return null;
   const end=await contract.nextId({blockTag:block.number});

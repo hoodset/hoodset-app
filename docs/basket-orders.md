@@ -50,6 +50,8 @@ The existing Railway process runs both order engines with the same signer and on
 
 The service validates the engine runtime, build, executor, tariff and published manifest. Basket readiness is reported independently under `health.basket`. No new payment or deposit is enabled without a fresh matching running heartbeat. Stop/return remains independent of service readiness.
 
+A bounded read-only route preflight also runs from the executor host, using the existing seven-component test vault and a quote-only 25 USDG budget. It never signs, funds or broadcasts. Its outcome is exposed under `health.basket.preflight` and cached for 15 minutes. The preflight must succeed before basket service payments become available; each actual order still obtains and simulates its own fresh complete routes.
+
 The browser journals the wallet intent before opening a request. Explicit rejection permits a retry; an unknown outcome requires recovery with the exact matching hash. Recovery checks chain, wallet, calldata, target and runtime, then verifies the expected receipt event. Wallet switches and expired reviews stop sending. Refreshing a review only re-simulates; it never signs or submits.
 
 ## Activation
