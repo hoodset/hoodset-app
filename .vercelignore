@@ -5,6 +5,11 @@ node_modules
 .local
 .cache
 .generated
+.openai
+live-research
+registry-full.json
+design-notes.txt
+work-fonts.css
 artifacts
 dist
 executor-keystore.json
