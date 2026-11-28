@@ -20,3 +20,5 @@ live-research/
 
 executor-keystore.json
 execution-journal.json
+.vercel
+.env*
